@@ -1222,6 +1222,13 @@ function desidubSearchVariants(title: string): string[] {
   ].filter((value): value is string => Boolean(value && value.length >= 3))));
 }
 
+function extractDesidubSlug(href: string): string {
+  // DesiDub has returned both trailing-slash and slashless links over time;
+  // query strings are also present on some search responses.
+  const match = href.match(/\/(?:anime|watch)\/([^/?#]+)/i);
+  return match ? match[1].replace(/-episode-\d+$/i, '').replace(/-movie$/i, '') : '';
+}
+
 export interface DesidubSearchResult {
   slug: string;
   title: string;
@@ -1286,8 +1293,7 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
         const title = titleEn || titleJp || $el.attr('title') || $el.text().trim();
         const img = $el.find('img').attr('src') || $el.find('img').attr('data-src');
 
-        const slugMatch = link.match(/\/anime\/([^/]+)\//);
-        const slug = slugMatch ? slugMatch[1] : '';
+        const slug = extractDesidubSlug(link);
 
         if (slug && title && !results.some((r) => r.slug === slug)) {
           results.push({ slug, title, titleEn, titleJp, image: img });
@@ -1328,8 +1334,7 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
             try {
               const parsed = JSON.parse(ldJson);
               if (parsed.url) {
-                const match = parsed.url.match(/\/anime\/([^/]+)\//);
-                if (match) animeSlug = match[1];
+                animeSlug = extractDesidubSlug(parsed.url);
               }
               if (parsed.name) animeTitle = parsed.name;
             } catch {}
@@ -1337,9 +1342,7 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
 
           const link = $el.find('a[href*="/anime/"], a[href*="/watch/"]').first().attr('href') || '';
           if (!animeSlug) {
-            const slugMatch = link.match(/\/(anime|watch)\/([^/]+)\//);
-            animeSlug = slugMatch ? slugMatch[2] || slugMatch[1] : '';
-            animeSlug = animeSlug.replace(/-episode-\d+/, '').replace(/-movie/, '');
+            animeSlug = extractDesidubSlug(link);
           }
 
           const spans = $el.find('h3 span, .title span').toArray();
@@ -1370,9 +1373,7 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
         const title = titleEn || titleJp || $el.find('.entry-title, .title, .tt, h2, h3').first().text().trim();
         const img = $el.find('img').first().attr('src') || $el.find('img').first().attr('data-src');
 
-        const slugMatch = link.match(/\/(anime|watch)\/([^/]+)\//);
-        let slug = slugMatch ? slugMatch[2] || slugMatch[1] : '';
-        slug = slug.replace(/-episode-\d+/, '').replace(/-movie/, '');
+        const slug = extractDesidubSlug(link);
 
         if (slug && title && !results.some((r) => r.slug === slug)) {
           results.push({ slug, title, titleEn, titleJp, image: img });
