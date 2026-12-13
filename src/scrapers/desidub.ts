@@ -1187,6 +1187,16 @@ function scoreTitle(query: string, title: string): number {
     return Math.floor(ratio * 40);
   }
 
+  // DesiDub commonly indexes a franchise entry under a longer title, for
+  // example "Naruto: Shippuden" when the user searched for "Naruto". Treat
+  // a complete query-word match as a strong match unless the candidate was
+  // already identified as an unrelated movie/OVA/special above.
+  const queryWords = significantWords(query);
+  const candidateWords = new Set(significantWords(title));
+  if (queryWords.length > 0 && queryWords.every((word) => candidateWords.has(word))) {
+    return 70;
+  }
+
   if (hay.startsWith(needle) || needle.startsWith(hay)) return Math.floor(ratio * 90);
   if (hay.includes(needle) || needle.includes(hay)) return Math.floor(ratio * 75);
 
