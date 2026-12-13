@@ -1239,6 +1239,23 @@ function extractDesidubSlug(href: string): string {
   return match ? match[1].replace(/-episode-\d+$/i, '').replace(/-movie$/i, '') : '';
 }
 
+function desidubSlugCandidates(title: string): string[] {
+  return Array.from(new Set([
+    title
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, ''),
+    title
+      .toLowerCase()
+      .replace(/\b(season|part)\s+\d+\b/gi, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, ''),
+  ].filter(Boolean)));
+}
+
 export interface DesidubSearchResult {
   slug: string;
   title: string;
@@ -1401,6 +1418,19 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
  */
 export async function findDesidubSlug(title: string): Promise<string | null> {
   const cleanTitle = title.replace(/[’']s\b/gi, '').trim();
+
+  // Try conventional slugs first. Search can require several serialized
+  // requests and may exceed Railway's request timeout when DesiDub is slow.
+  for (const candidate of desidubSlugCandidates(cleanTitle)) {
+    try {
+      const res = await http.get(`/anime/${candidate}/`, {
+        headers: HEADERS,
+        timeout: 8000,
+        validateStatus: (status) => status < 500,
+      });
+      if (res.status === 200) return candidate;
+    } catch {}
+  }
 
   // Sequential with early-exit on a strong match, rather than firing every
   // variant in parallel — a burst of simultaneous requests is exactly what
