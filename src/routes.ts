@@ -165,21 +165,27 @@ router.get('/search', async (req: Request, res: Response) => {
 });
 
 router.get('/info', async (req: Request, res: Response) => {
-  const { anilistId, malId } = req.query;
+  const { anilistId, malId, source = 'anikoto' } = req.query;
   if (!anilistId && !malId) return res.status(400).json({ error: 'Provide ?anilistId= or ?malId=' });
+  if (!SOURCES.includes(source as Source)) return res.status(400).json({ error: `source must be: ${SOURCES.join(', ')}` });
   try {
-    const info = await resolveSiteIds(anilistId as string, malId as string, 'anikoto');
+    // Resolve the provider requested by the caller. Previously this route
+    // always enriched Anikoto, which meant the same anime was reported as
+    // "not indexed on DesiDub" even though the DesiDub matcher could find it.
+    const info = await resolveSiteIds(anilistId as string, malId as string, source as Source);
     if (!info) return res.status(404).json({ error: 'Anime not found' });
 
-    const anikoto = await fetchEpisodes('anikoto', info);
-    const episodeCount = anikoto.error ? null : anikoto.episodes.length;
+    const providerEpisodes = await fetchEpisodes(source as Source, info);
+    const episodeCount = providerEpisodes.error ? null : providerEpisodes.episodes.length;
 
     return res.json({
       anilistId: info.anilistId,
       malId: info.malId,
       title: info.title,
+      source,
       episodeCount,
       siteIds: info.siteIds,
+      ...(providerEpisodes.error ? { providerError: providerEpisodes.error } : {}),
     });
   } catch (e) {
     return res.status(500).json({ error: String(e) });

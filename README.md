@@ -84,8 +84,9 @@ Resolve an anime's AniList/MAL IDs and per-source site IDs.
 |---|---|---|
 | `anilistId` | one of these | |
 | `malId` | one of these | |
+| `source` | no | `animeheaven` \| `anikoto` \| `desidub` \| `megaplay` (default `anikoto`) |
 ```
-GET /api/info?malId=20
+GET /api/info?malId=20&source=desidub
 → { anilistId, malId, title, siteIds: { zoro, animeheaven, anikoto, ... } }
 ```
 
