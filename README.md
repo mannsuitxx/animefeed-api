@@ -53,7 +53,7 @@ there's no multi-step resolution required the way playback has.
 |---|---|---|
 | **AnimeHeaven** (animeheaven.me) | ⚠️ Hosting-limited | Does not work on Vercel; deploy on Railway or test locally |
 | **Anikoto** (anikoto.net) | ✅ Verified | Megacloud/Megaplay decryption + a direct-CDN side channel |
-| **DesiDub** (desidubanime.me) | ✅ Integrated | Multi-audio and dubbed episodes; supports episode/server listing and stream resolution |
+| **DesiDub** (desidubanime.me) | ✅ Integrated | Multi-audio and dubbed episodes; uses the optional `FLARESOLVERR_URL` service to pass Cloudflare challenges |
 | **MegaPlay Direct** (megaplay.buzz) | ✅ Working | Uses MAL/AniList IDs directly and resolves the player page to HLS without Anikoto title search |
 
 ### Metadata & art
@@ -253,6 +253,8 @@ One call instead of chaining several.
 | Scraping | Cheerio, Axios |
 | Caching | node-cache (in-memory), optional Upstash Redis |
 | Hosting | Railway |
+
+DesiDub is protected by Cloudflare. Configure `FLARESOLVERR_URL` with the URL of a reachable FlareSolverr service on the API deployment when DesiDub requests return `Not indexed on DesiDub`; without it, the origin may reject the scraper before title matching can run.
 
 ## Status
 

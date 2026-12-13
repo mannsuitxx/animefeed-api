@@ -12,7 +12,7 @@ import { cacheGet, cacheSet } from '../utils/cache';
 // ══════════════════════════════════════════════════════════════
 
 const BASE = 'https://www.desidubanime.me';
-const http = makeClient(BASE, BASE + '/');
+const http = makeClient(BASE, BASE + '/', true);
 
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -1340,7 +1340,7 @@ export async function searchDesidub(query: string): Promise<DesidubSearchResult[
       params.append('s_keyword', query);
       params.append('nonce', nonce);
 
-      const res = await axios.post(`${BASE}/wp-admin/admin-ajax.php`, params.toString(), {
+      const res = await http.post('/wp-admin/admin-ajax.php', params.toString(), {
         headers: {
           ...HEADERS,
           'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
