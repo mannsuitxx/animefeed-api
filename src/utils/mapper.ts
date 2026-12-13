@@ -3,7 +3,6 @@ import { anilistClient } from './fetch';
 import { cacheGet, cacheSet } from './cache';
 import { findAnimeHeavenId } from '../scrapers/animeheaven';
 import { findAnikotoSlug } from '../scrapers/anikoto';
-import { findDesidubSlug } from '../scrapers/desidub';
 import { getAnimeDetails } from '../scrapers/mal';
 
 export interface SiteIds {
@@ -11,7 +10,7 @@ export interface SiteIds {
   malId: number | null;
   title: string;
   // Secondary title candidate (opposite of `title`'s romaji/English choice)
-  // used only to retry site-matching (Anikoto/AnimeHeaven/DesiDub) when the primary
+  // used only to retry site-matching (Anikoto/AnimeHeaven) when the primary
   // title doesn't score a good match. Not part of the public /info response
   // (routes.ts only ever destructures the named fields it wants).
   altTitle?: string | null;
@@ -21,7 +20,6 @@ export interface SiteIds {
     animeheaven?: string;
     anidao?: string;
     anikoto?: string;
-    desidub?: string;
   };
 }
 
@@ -58,27 +56,12 @@ async function enrichAnikoto(result: SiteIds, altTitle?: string | null): Promise
   return result;
 }
 
-async function enrichDesidub(result: SiteIds, altTitle?: string | null): Promise<SiteIds> {
-  if (result.siteIds.desidub || result.title === 'Unknown') return result;
-  const slug = await findDesidubSlug(result.title).catch(() => null);
-  if (slug) {
-    result.siteIds.desidub = slug;
-    return result;
-  }
-  if (altTitle && altTitle !== result.title) {
-    const altSlug = await findDesidubSlug(altTitle).catch(() => null);
-    if (altSlug) result.siteIds.desidub = altSlug;
-  }
-  return result;
-}
-
 async function enrichSelectedSource(
   result: SiteIds,
-  source?: 'animeheaven' | 'anikoto' | 'desidub' | 'megaplay',
+  source?: 'animeheaven' | 'anikoto' | 'megaplay',
 ): Promise<SiteIds> {
   if (source === 'animeheaven') return enrichAnimeHeaven(result, result.altTitle);
   if (source === 'anikoto') return enrichAnikoto(result, result.altTitle);
-  if (source === 'desidub') return enrichDesidub(result, result.altTitle);
   // No provider requested: resolve metadata only. Never scrape every site.
   return result;
 }
@@ -121,7 +104,7 @@ async function getAnilistTitle(anilistId: number): Promise<{ title: string; altT
 }
 
 // AniList ID → metadata + site-specific IDs
-export async function getSiteIds(anilistId: number, source?: 'animeheaven' | 'anikoto' | 'desidub' | 'megaplay'): Promise<SiteIds | null> {
+export async function getSiteIds(anilistId: number, source?: 'animeheaven' | 'anikoto' | 'megaplay'): Promise<SiteIds | null> {
   const cacheKey = `siteids:${anilistId}`;
   const cached = cacheGet<SiteIds>(cacheKey);
   if (cached) {
@@ -176,8 +159,8 @@ export async function getSiteIds(anilistId: number, source?: 'animeheaven' | 'an
 // malToAnilist can't resolve an AniList ID (AniList down/blocked). Note:
 // zoro/gogoanime via Anify both key off anilistId, so
 // those stay unavailable here -- everything keyed off title (animeheaven,
-// anikoto, desidub) still works normally.
-export async function getSiteIdsByMal(malId: number, source?: 'animeheaven' | 'anikoto' | 'desidub' | 'megaplay'): Promise<SiteIds | null> {
+// anikoto) still works normally.
+export async function getSiteIdsByMal(malId: number, source?: 'animeheaven' | 'anikoto' | 'megaplay'): Promise<SiteIds | null> {
   const cacheKey = `siteids:mal:${malId}`;
   const cached = cacheGet<SiteIds>(cacheKey);
   if (cached) {

@@ -9,7 +9,6 @@ import { getHeavenEpisodes, getHeavenServers, getHeavenStream } from './scrapers
 import { getAnikotoEpisodes, getAnikotoEpisodesById, getAnikotoServers, getAnikotoEmbedUrl, searchAnikoto } from './scrapers/anikoto';
 import { getMegaPlayStream } from './scrapers/megaplay';
 import { getZokoAnimeStream } from './providers/zokoanime';
-import { getDesidubEpisodes, getDesidubServers, getDesidubStream } from './scrapers/desidub';
 import { getAnimeDetails, getEpisodes as getMalEpisodes, getEpisode as getMalEpisode, getAllEpisodes as getAllMalEpisodes, getCharacters, getCharacterDetails, getAnimePictures, getCharacterPictures, getAnimeThemes, getAnimeVideos, getRecommendations, searchAnime, getExternalLinks, getStreamingPlatforms, debugSearchHtml, MalEpisode } from './scrapers/mal';
 import { getSeasonNow, getTopBanners, getStreamingEpisodes, AniListStreamingEpisode, getAnimeImages as getAnilistAnimeImages } from './scrapers/anilist';
 import { getEpisodeThumbnail as getTmdbEpisodeThumbnail, getEpisodeData as getTmdbEpisodeData, getShowEpisodeCount as getTmdbEpisodeCount, getAnimeImages as getTmdbAnimeImages, extractSeasonHint } from './scrapers/tmdb';
@@ -17,7 +16,7 @@ import { getKitsuAnimeId, getEpisodeThumbnail as getKitsuEpisodeThumbnail, getEp
 
 const router = Router();
 
-const SOURCES = ['animeheaven', 'anikoto', 'desidub', 'megaplay'] as const;
+const SOURCES = ['animeheaven', 'anikoto', 'megaplay'] as const;
 type Source = typeof SOURCES[number];
 
 function publicBase(req: Request): string {
@@ -119,11 +118,6 @@ async function fetchEpisodes(source: Source, siteIds: any, overrides: { heavenId
     if (!slug) return { episodes: [], siteId: '', error: 'Not indexed on Anikoto' };
     return { episodes: await getAnikotoEpisodes(slug), siteId: slug };
   }
-  if (source === 'desidub') {
-    const slug = siteIds.siteIds?.desidub as string | undefined;
-    if (!slug) return { episodes: [], siteId: '', error: 'Not indexed on DesiDub' };
-    return { episodes: await getDesidubEpisodes(slug), siteId: slug };
-  }
   if (source === 'megaplay') {
     const malId = Number(siteIds.malId);
     if (!Number.isFinite(malId) || malId <= 0) return { episodes: [], siteId: '', error: 'MegaPlay requires a valid MAL ID' };
@@ -169,9 +163,7 @@ router.get('/info', async (req: Request, res: Response) => {
   if (!anilistId && !malId) return res.status(400).json({ error: 'Provide ?anilistId= or ?malId=' });
   if (!SOURCES.includes(source as Source)) return res.status(400).json({ error: `source must be: ${SOURCES.join(', ')}` });
   try {
-    // Resolve the provider requested by the caller. Previously this route
-    // always enriched Anikoto, which meant the same anime was reported as
-    // "not indexed on DesiDub" even though the DesiDub matcher could find it.
+    // Resolve the provider requested by the caller.
     const info = await resolveSiteIds(anilistId as string, malId as string, source as Source);
     if (!info) return res.status(404).json({ error: 'Anime not found' });
 
@@ -192,7 +184,7 @@ router.get('/info', async (req: Request, res: Response) => {
   }
 });
 
-// Streaming-source episode list (animeheaven/anikoto/desidub episode
+// Streaming-source episode list (animeheaven/anikoto episode
 // IDs, used by /servers and /watch to locate a playable episode). Not to be
 // confused with the singular /episode route further down, which is the
 // MAL-metadata + thumbnail combined lookup.
@@ -338,7 +330,6 @@ router.get('/servers', async (req: Request, res: Response) => {
     let allServers: any[] = [];
     if (source === 'animeheaven') allServers = await getHeavenServers(episode.id, `https://animeheaven.me/anime.php?${epResult.siteId}`);
     if (source === 'anikoto') allServers = await getAnikotoServers(episode.id);
-    if (source === 'desidub') allServers = await getDesidubServers(episode.id);
     if (source === 'megaplay') allServers = [{ name: 'MegaPlay Direct', sourceId: String(epNum), type: type === 'dub' ? 'dub' : 'sub' }];
 
     const filtered = type === 'all' ? allServers : allServers.filter((s: any) => s.type === type);
@@ -450,7 +441,6 @@ async function watchHandler(req: Request, res: Response, directAnikotoId?: strin
     let allServers: any[] = [];
     if (source === 'animeheaven') allServers = await getHeavenServers(episode.id);
     if (source === 'anikoto') allServers = await getAnikotoServers(episode.id);
-    if (source === 'desidub') allServers = await getDesidubServers(episode.id);
 
     const filtered = type === 'all'
       ? allServers
@@ -482,7 +472,6 @@ async function watchHandler(req: Request, res: Response, directAnikotoId?: strin
       let raw: any = null;
       if (source === 'animeheaven') raw = await getHeavenStream(server.sourceId, server.referer);
       if (source === 'anikoto') raw = await getAnikotoEmbedUrl(server.sourceId);
-      if (source === 'desidub') raw = await getDesidubStream(server.sourceId);
       if (raw) { embedResult = raw; usedServer = server.name; break; }
     }
     if (!embedResult) {
@@ -541,35 +530,6 @@ async function watchHandler(req: Request, res: Response, directAnikotoId?: strin
         intro: null,
         outro: null,
         note: embedResult.m3u8 ? null : 'No m3u8 extracted — use embedUrl in an iframe.',
-      });
-    }
-
-    if (source === 'desidub') {
-      const isHls = Boolean(embedResult.m3u8);
-      const isMp4 = Boolean(embedResult.mp4);
-      return res.json({
-        anilistId: siteIds.anilistId,
-        malId: siteIds.malId,
-        title: siteIds.title,
-        episode: epNum,
-        type,
-        source,
-        server: usedServer,
-        availableServers: filtered.map((s: any) => s.name),
-        embedUrl: embedResult.embedUrl,
-        m3u8: embedResult.m3u8 ?? null,
-        hlsProxyUrl: isHls ? proxiedHlsUrl(req, embedResult.m3u8, embedResult.referer) : null,
-        mp4: embedResult.mp4 ?? null,
-        mp4ProxyUrl: isMp4 ? proxiedVideoUrl(req, embedResult.mp4) : null,
-        playbackMode: isHls ? 'hls' : isMp4 ? 'mp4' : 'iframe',
-        iframeOnly: !isHls && !isMp4,
-        subtitles: (embedResult.subtitles ?? []).map((s: any) => ({
-          ...s,
-          url: proxiedSubtitleUrl(req, s.url, embedResult.referer),
-        })),
-        intro: null,
-        outro: null,
-        note: isHls || isMp4 ? null : 'No direct stream extracted — use embedUrl in an iframe.',
       });
     }
 

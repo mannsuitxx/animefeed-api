@@ -378,17 +378,6 @@ pre { padding:20px; overflow-x:auto; font-family:var(--mono); font-size:12px; li
         <div class="sic-row"><span class="sic-row-label">Audio</span><span class="sic-row-val">Sub / Dub (upstream dependent)</span></div>
       </div>
 
-      <div class="source-info-card">
-        <div class="sic-header">
-          <div class="sic-icon">🇮🇳</div>
-          <div><div class="sic-name">DesiDub</div><div class="sic-url">desidubanime.me</div></div>
-          <span class="sic-tag works">Multi-Audio & Dub</span>
-        </div>
-        <div class="sic-row"><span class="sic-row-label">Key</span><span class="sic-row-val">desidub</span></div>
-        <div class="sic-row"><span class="sic-row-label">ID format</span><span class="sic-row-val">Show slug / MAL ID</span></div>
-        <div class="sic-row"><span class="sic-row-label">Servers</span><span class="sic-row-val">Mirror, VidMoly, StreamRuby, Abyss</span></div>
-        <div class="sic-row"><span class="sic-row-label">Audio</span><span class="sic-row-val">Dub (Hindi/Muse/Official), Sub</span></div>
-      </div>
     </div>
   </section>
 
@@ -473,7 +462,7 @@ pre { padding:20px; overflow-x:auto; font-family:var(--mono); font-size:12px; li
 
         <!-- SOURCE -->
         <label class="field-label">Source</label>
-        <div class="source-grid" style="margin-bottom:20px;grid-template-columns:repeat(5,1fr);">
+        <div class="source-grid" style="margin-bottom:20px;grid-template-columns:repeat(4,1fr);">
           <div class="source-card active" onclick="setSource('anikoto',this)" id="src-anikoto">
             <div class="source-icon">🦊</div>
             <span class="source-name">Anikoto</span>
@@ -483,11 +472,6 @@ pre { padding:20px; overflow-x:auto; font-family:var(--mono); font-size:12px; li
             <div class="source-icon">🎭</div>
             <span class="source-name">AnimeHeaven</span>
             <span class="source-url">animeheaven.me</span>
-          </div>
-          <div class="source-card" onclick="setSource('desidub',this)" id="src-desidub">
-            <div class="source-icon">🇮🇳</div>
-            <span class="source-name">DesiDub</span>
-            <span class="source-url">desidubanime.me</span>
           </div>
           <div class="source-card" onclick="setSource('megaplay',this)" id="src-megaplay">
             <div class="source-icon">▶️</div>
@@ -652,13 +636,11 @@ pre { padding:20px; overflow-x:auto; font-family:var(--mono); font-size:12px; li
 <span class="cmt"># id = AniList ID  OR  mal-{malId}</span>
 
 GET /api/watch/<span class="str">anikoto</span>/<span class="num">20</span>/<span class="num">1</span>/<span class="str">sub</span>
-GET /api/watch/<span class="str">desidub</span>/mal-<span class="num">16498</span>/<span class="num">1</span>/<span class="str">dub</span>?server=VMoly
 GET /api/watch/<span class="str">animeheaven</span>/<span class="str">{heavenId}</span>/<span class="num">3</span>/<span class="str">sub</span></pre>
     </div>
     <div class="code-block">
       <div class="code-header">Query-based (compat) <button class="copy-btn" onclick="copyBlock(this)">Copy</button></div>
-      <pre>GET /api/watch?source=<span class="str">desidub</span>&malId=<span class="num">16498</span>&ep=<span class="num">1</span>&type=<span class="str">dub</span>
-GET /api/watch?source=<span class="str">anikoto</span>&anilistId=<span class="num">20</span>&ep=<span class="num">1</span>&type=<span class="str">sub</span>
+      <pre>GET /api/watch?source=<span class="str">anikoto</span>&anilistId=<span class="num">20</span>&ep=<span class="num">1</span>&type=<span class="str">sub</span>
 GET /api/watch?source=<span class="str">animeheaven</span>&heavenId=<span class="str">ukr6y</span>&ep=<span class="num">5</span>&type=<span class="str">sub</span></pre>
     </div>
   </section>
