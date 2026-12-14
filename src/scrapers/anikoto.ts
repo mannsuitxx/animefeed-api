@@ -397,7 +397,7 @@ export async function getAnikotoServers(episodeId: string): Promise<AnikotoServe
       if (parseableLinkCount === 0) {
         log('getAnikotoServers: /ajax/server/list returned no parseable .server/li elements', { slug, dataIds, htmlSnippet: String(html).slice(0, 300) });
       } else if (hiddenUnverifiedDubCount > 0 && servers.length === 0) {
-        log('getAnikotoServers: hidden dub servers without explicit English audio metadata', { slug, dataIds, count: hiddenUnverifiedDubCount });
+        log('getAnikotoServers: hidden dub servers with explicit non-English audio metadata', { slug, dataIds, count: hiddenUnverifiedDubCount });
       }
     } catch (err) {
       log('getAnikotoServers: /ajax/server/list threw', { slug, dataIds, ...errInfo(err) });
