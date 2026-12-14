@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import * as vm from 'vm';
 import { makeClient, makeAjaxClient } from '../utils/fetch';
 import { cacheGet, cacheSet } from '../utils/cache';
+import { classifyAudioType } from '../utils/audio-language';
 
 // ══════════════════════════════════════════════════════════════
 // ANIKOTO.NET — HiAnime/Zoro-style clone
@@ -364,17 +365,27 @@ export async function getAnikotoServers(episodeId: string): Promise<AnikotoServe
       const res = await ajax.get('/ajax/server/list', { params: { servers: dataIds } });
       const html = res.data?.result || (typeof res.data === 'string' ? res.data : '');
       const $ = cheerio.load(html);
+      let parseableLinkCount = 0;
+      let hiddenUnverifiedDubCount = 0;
 
       $('.server, li').each((_, el) => {
         const $el = $(el);
         const linkId = $el.attr('data-link-id');
         if (!linkId) return;
+        parseableLinkCount += 1;
 
         const typeLabel = $el.closest('.type').find('label, .name').text().trim().toLowerCase();
         const name = $el.text().trim() || 'Server';
         const svId = $el.attr('data-sv-id') || '';
-        const type: AnikotoServer['type'] =
-          typeLabel.includes('dub') ? 'dub' : typeLabel.includes('raw') ? 'raw' : 'sub';
+        const languageAttributes = ['data-audio-language', 'data-audio-lang', 'data-language', 'data-lang', 'lang'];
+        const audioLanguage = languageAttributes
+          .map((attribute) => $el.attr(attribute) || $el.find(`[${attribute}]`).first().attr(attribute))
+          .find((language) => Boolean(language));
+        const type = classifyAudioType(typeLabel, audioLanguage);
+        if (!type) {
+          hiddenUnverifiedDubCount += 1;
+          return;
+        }
 
         servers.push({
           name,
@@ -383,8 +394,10 @@ export async function getAnikotoServers(episodeId: string): Promise<AnikotoServe
         });
       });
 
-      if (servers.length === 0) {
+      if (parseableLinkCount === 0) {
         log('getAnikotoServers: /ajax/server/list returned no parseable .server/li elements', { slug, dataIds, htmlSnippet: String(html).slice(0, 300) });
+      } else if (hiddenUnverifiedDubCount > 0 && servers.length === 0) {
+        log('getAnikotoServers: hidden dub servers without explicit English audio metadata', { slug, dataIds, count: hiddenUnverifiedDubCount });
       }
     } catch (err) {
       log('getAnikotoServers: /ajax/server/list threw', { slug, dataIds, ...errInfo(err) });
@@ -393,13 +406,11 @@ export async function getAnikotoServers(episodeId: string): Promise<AnikotoServe
 
   // Kiwi Mapper side-channel — independent CDN, requires MAL id + timestamp
   if (dataMal && dataTimestamp) {
-    for (const type of ['sub', 'dub'] as const) {
-      servers.push({
-        name: `Kiwi Stream (${type})`,
-        sourceId: `kiwi::${dataMal}::${epNumStr}::${dataTimestamp}::${type}`,
-        type,
-      });
-    }
+    servers.push({
+      name: 'Kiwi Stream (sub)',
+      sourceId: `kiwi::${dataMal}::${epNumStr}::${dataTimestamp}::sub`,
+      type: 'sub',
+    });
   }
 
   return servers;
